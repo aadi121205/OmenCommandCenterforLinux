@@ -694,6 +694,17 @@ static int hp_omen_keyboard_init(struct hp_omen_extra *priv)
 	return 0;
 }
 
+static const struct dmi_system_id hp_omen_no_lightbar_boards[] = {
+	{
+		/*
+		 * OMEN Transcend 16-u0xxx: the LM0A colour table query succeeds,
+		 * but every LM0B write fails with -EOPNOTSUPP.
+		 */
+		.matches = { DMI_MATCH(DMI_BOARD_NAME, "8BB3") },
+	},
+	{}
+};
+
 static int hp_omen_lightbar_init(struct hp_omen_extra *priv)
 {
 	struct hp_omen_rgb *rgb = &priv->lightbar;
@@ -701,6 +712,9 @@ static int hp_omen_lightbar_init(struct hp_omen_extra *priv)
 
 	if (hp_omen_board_is_per_key() &&
 	    !hp_omen_board_is_per_key_lightbar())
+		return -ENODEV;
+
+	if (dmi_check_system(hp_omen_no_lightbar_boards))
 		return -ENODEV;
 
 	hp_omen_rgb_init_state(rgb, priv->pdev, false);
