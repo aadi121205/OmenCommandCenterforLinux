@@ -2,8 +2,8 @@
 
 A Linux kernel module that adds manual fan speed control and keyboard RGB backlight support for HP Omen, Victus, and similar laptops.
 
-> Based on the upstream [hp-wmi driver](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) by [TUXOV](https://github.com/TUXOV). All credit for the original implementation goes to the upstream maintainer.
-
+> Based on the upstream [hp-wmi driver](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) by [TUXOV](https://github.com/TUXOV). 
+> **Extended and Maintained by Yunus Emre YILMAZ (@yunusemreyl)**. We have heavily modified and built upon this driver to add MUX switch support, Windows Key Lock, Undervolting, and advanced Omen integrations. All credit for the original implementation goes to the upstream maintainer.
 **Please ⭐ star the repo if this driver works for you!**
 
 ## Features
@@ -27,7 +27,7 @@ A Linux kernel module that adds manual fan speed control and keyboard RGB backli
 The included `setup.sh` script auto-detects your distro, installs dependencies, and sets up DKMS:
 
 ```bash
-git clone https://github.com/yunusemreyl/OmenCommandCenterforLinux
+git clone https://github.com/aadi121205/OmenCommandCenterforLinux
 cd OmenCommandCenterforLinux/driver
 sudo ./setup.sh
 ```
@@ -51,7 +51,7 @@ sudo LLVM=1 ./setup.sh
 ### Manual DKMS Install
 
 ```bash
-git clone https://github.com/yunusemreyl/OmenCommandCenterforLinux
+git clone https://github.com/aadi121205/OmenCommandCenterforLinux
 cd OmenCommandCenterforLinux/driver
 make
 sudo make install-dkms
@@ -60,7 +60,7 @@ sudo make install-dkms
 ### Arch Linux (AUR)
 
 ```bash
-git clone https://github.com/yunusemreyl/OmenCommandCenterforLinux
+git clone https://github.com/aadi121205/OmenCommandCenterforLinux
 cd OmenCommandCenterforLinux/driver
 make install-arch
 ```
@@ -73,7 +73,7 @@ Add the repo as a flake input:
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    hp_wmi_control.url = "github:yunusemreyl/OmenCommandCenterforLinux";
+    hp_wmi_control.url = "github:aadi121205/OmenCommandCenterforLinux";
   };
   outputs = { self, nixpkgs, hp_wmi_control, ... }: {
     nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
@@ -96,7 +96,7 @@ Add the repo as a flake input:
 ### Temporary Install (Testing Only)
 
 ```bash
-git clone https://github.com/yunusemreyl/OmenCommandCenterforLinux
+git clone https://github.com/aadi121205/OmenCommandCenterforLinux
 cd OmenCommandCenterforLinux/driver
 make
 sudo rmmod hp-wmi

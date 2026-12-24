@@ -1,96 +1,52 @@
-# HP RGB Control
+# HP Manager
 
-<p align="center">
-  <img src="images/omenapplogo.png" alt="Logo" width="160">
-</p>
+Keyboard lighting and fan control for HP OMEN and Victus laptops. A GTK 4 /
+libadwaita app and a small root daemon, both written in Rust, plus GNOME Shell
+extensions.
 
-A minimal fork of [OMEN Command Center for Linux](https://github.com/yunusemreyl/OmenCommandCenterforLinux) stripped down to **keyboard RGB lighting control only**. No fan control, no power profiles, no GPU MUX — just the lighting daemon and a single-page GUI.
+A trimmed fork of [OMEN Space / OMEN Command Center for Linux](https://github.com/yunusemreyl/OmenCommandCenterforLinux)
+by Yunus Emre YILMAZ. The kernel driver is synced from that project (see
+[docs/driver.md](docs/driver.md)); the daemon and app here are a separate, much
+smaller implementation.
 
----
+## What it does
 
-## Credits
+- **Lighting:** static, breathing, cycle, wave, pulse, chase, comet, twinkle;
+  per-zone colours, brightness, speed and direction.
+- **Fans:** automatic, maximum, fixed RPM, or a temperature curve. The curve
+  runs in the daemon, so the app does not need to be open. In fixed and curve
+  modes the fans are forced to maximum at 95 °C until the CPU is below 82 °C.
 
-**Original project:** [OMEN Command Center for Linux](https://github.com/yunusemreyl/OmenCommandCenterforLinux)  
-**Original author:** [Yunus Emre YILMAZ (yunusemreyl)](https://github.com/yunusemreyl)  
-**Kernel module:** [TUXOV](https://github.com/TUXOV/hp-wmi-fan-and-backlight-control) — `hp-wmi-fan-and-backlight-control`
+## Install
 
-This fork was created by **Aaditya Bhatia** to produce a lightweight, single-purpose RGB control tool from the original full-featured application.
+    ./setup.sh install              # as your normal user
+    ./setup.sh install --no-driver  # keep the driver you have
+    ./setup.sh uninstall
 
----
+Needs `cargo`, `pkg-config`, `libgtk-4-dev` and `libadwaita-1-dev`. Reboot to
+load a newly installed driver, and log out and in to reload the extensions.
 
-## What was changed from the original
+The new driver sets the `balanced` platform profile when it loads (GPU cTGP
+off). Choose "Performance" in your desktop's power settings if you want more.
 
-| Component | Original | This fork |
-|-----------|----------|-----------|
-| Daemon | Fan, power profiles, GPU MUX, system info, keyboard fixes, RGB | **RGB only** |
-| GUI | Dashboard, Fan page, MUX page, Keyboard page, Settings page, Lighting page | **Lighting page only** |
-| Dependencies | GTK4, pydbus, cairo, power-profiles-daemon (optional) | GTK4, pydbus, cairo |
-| Driver | Unchanged | **Unchanged** (hp-wmi + hp-rgb-lighting) |
-| Lighting modes | Static, Breathing, Wave, Cycle | Static, Breathing, Wave, Cycle, **Pulse, Chase, Comet, Twinkle** |
+Any local user can control the daemon over D-Bus.
 
-The kernel driver (`driver/`) is **not modified** — it is the same driver from the original project.
+## Layout
 
----
+| path | contents |
+|---|---|
+| `crates/daemon` | `hp-managerd`, D-Bus service `com.aadi.hpmanager` |
+| `crates/gui` | `hp-manager`, the GTK app |
+| `crates/common` | state format and D-Bus interface shared by both |
+| `driver/` | `hp-wmi` and `hp-omen-extra` DKMS modules |
+| `gnome-extension/` | OMEN Control, Tailscale exit node, Maximize Gaps |
 
-## Lighting Modes
+## Develop
 
-| Mode | Description |
-|------|-------------|
-| **Static** | All zones a fixed color |
-| **Breathing** | All zones fade in and out together |
-| **Wave** | Your chosen colors scroll across zones |
-| **Cycle** | All zones cycle through the full color wheel |
-| **Pulse** | Each zone breathes with a 90° phase offset — a rolling wave of light |
-| **Chase** | A single bright zone (with fading trail) bounces left ↔ right |
-| **Comet** | A bright head with a dimming tail loops continuously around all zones |
-| **Twinkle** | Each zone independently flashes a random color at random intervals |
+    cargo test
 
-Speed and brightness controls apply to all animated modes. The direction toggle (→ / ←) applies to Wave, Pulse, Chase, and Comet.
+The daemon runs unprivileged against a fake sysfs with
+`HP_MANAGER_BUS=session HP_MANAGER_SYSFS=/tmp/fake HP_MANAGER_STATE=/tmp/state.json`;
+set `HP_MANAGER_BUS=session` for the app too.
 
----
-
-## Installation
-
-```bash
-git clone <this-repo-url>
-cd OmenCommandCenterforLinux
-chmod +x setup.sh
-sudo ./setup.sh install
-```
-
-### Quick reinstall (after editing source files)
-
-```bash
-sudo ./reinstall.sh
-```
-
-This stops the daemon, copies updated files in place, and restarts — no driver rebuild needed.
-
-### Uninstall
-
-```bash
-sudo ./setup.sh uninstall
-```
-
----
-
-## Requirements
-
-- Linux (Ubuntu 22.04+, Fedora 38+, Arch, OpenSUSE Tumbleweed)
-- Python 3.10+
-- GTK 4.0
-- `python3-pydbus` / `python-pydbus`
-- `libadwaita` (optional but recommended for theming)
-- HP OMEN or Victus laptop with the `hp-rgb-lighting` kernel module loaded
-
----
-
-## Compatibility
-
-Inherits the hardware compatibility of the original project. The RGB driver supports HP OMEN and Victus series laptops running kernel ≥ 5.15.
-
----
-
-## License
-
-Same as the original project (open source). See the original repository for license details.
+[docs/feasibility.md](docs/feasibility.md) records why the Python code was replaced.

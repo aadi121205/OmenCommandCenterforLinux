@@ -27,3 +27,6 @@ driver/.tmp_versions/
 driver/.*.cmd
 /tmp/
 issues/
+
+# Rust
+/target/

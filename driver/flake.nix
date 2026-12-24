@@ -9,11 +9,13 @@
     let
       system = "x86_64-linux";
       lib = nixpkgs.lib;
-      pkgbuildLines = lib.strings.splitString "\n" (builtins.readFile ./PKGBUILD);
+      dkmsLines = lib.strings.splitString "\n" (builtins.readFile ./dkms.conf);
       versionDefinition = lib.lists.findFirst (
-        line: lib.strings.hasPrefix "pkgver=" line
-      ) "unknown" pkgbuildLines;
-      version = lib.strings.removePrefix "pkgver=" versionDefinition;
+        line: lib.strings.hasPrefix "PACKAGE_VERSION=\"" line
+      ) "PACKAGE_VERSION=\"unknown\"" dkmsLines;
+      version = lib.strings.removeSuffix "\"" (
+        lib.strings.removePrefix "PACKAGE_VERSION=\"" versionDefinition
+      );
       module =
         {
           stdenv,
@@ -37,13 +39,15 @@
 
           nativeBuildInputs = kernel.moduleBuildDependencies;
 
-          makeFlags = [
+          makeFlags = (kernel.makeFlags or []) ++ [
             "KDIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
+            "M=$(PWD)"
+            "INSTALL_MOD_PATH=$(out)"
           ];
 
           enableParallelBuilding = true;
 
-          installFlags = [ "INSTALL_MOD_PATH=$(out)" ];
+          installTargets = [ "modules_install" ];
 
           meta = {
             description = "Linux kernel module for HP Laptops";

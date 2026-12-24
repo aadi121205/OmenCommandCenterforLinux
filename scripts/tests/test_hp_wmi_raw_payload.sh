@@ -12,7 +12,7 @@ mkdir -p "$OUT_DIR"
     echo "product_name=$(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null || echo unknown)"
 } > "$OUT_DIR/system.txt"
 
-lsmod | grep -E '^(hp_wmi|hp_wmi_sensors|hp_bioscfg|wmi|hp_rgb_lighting)' > "$OUT_DIR/lsmod.txt" || true
+lsmod | grep -E '^(hp_wmi|hp_wmi_sensors|hp_bioscfg|wmi|hp_omen_extra|hp_rgb_lighting)' > "$OUT_DIR/lsmod.txt" || true
 
 if dmesg -T >/dev/null 2>&1; then
     dmesg -T 2>/dev/null | grep -E 'hp-wmi|hp_wmi|hp_bioscfg|AE_AML_OPERAND_VALUE|WQBD|WQBC' > "$OUT_DIR/dmesg_hp_wmi.txt" || true

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=HP Manager
+Comment=Keyboard lighting and fan control for HP OMEN and Victus laptops
+Exec=/usr/bin/hp-manager
+Icon=/usr/share/hp-manager/omenlogo.png
+Terminal=false
+Type=Application
+Categories=System;Settings;HardwareSettings;
+Keywords=HP;Omen;Victus;RGB;Lighting;Fan;Keyboard;
+StartupNotify=true

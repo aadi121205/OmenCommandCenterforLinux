@@ -18,11 +18,16 @@ echo -e "\033[1;33m--- Restoring Original HP-WMI Driver ---\033[0m"
 # Uninstall custom DKMS module if it exists
 if command -v dkms &>/dev/null; then
     # Try to grab version from dkms.conf, fallback if not found
-    DKMS_VER=$(grep -oP 'PACKAGE_VERSION="\K[^"]+' "$REPO_ROOT/driver/dkms.conf" 2>/dev/null || echo "1.3.0")
-    if dkms status "hp-rgb-lighting/$DKMS_VER" 2>/dev/null | grep -q "added"; then
+    DKMS_VER=$(grep -oP 'PACKAGE_VERSION="\K[^"]+' "$REPO_ROOT/driver/dkms.conf" 2>/dev/null || echo "2.0.0")
+    if dkms status "hp-omen-extra/$DKMS_VER" 2>/dev/null | grep -q "added"; then
         echo -e "[i] Removing custom hp-wmi from DKMS..."
-        dkms remove -m "hp-rgb-lighting" -v "$DKMS_VER" --all 2>/dev/null || true
+        dkms remove -m "hp-omen-extra" -v "$DKMS_VER" --all 2>/dev/null || true
     fi
+    # Legacy package name from older installs — remove if still present
+    for LEGACY_VER in $(dkms status hp-rgb-lighting 2>/dev/null | sed -n 's#^hp-rgb-lighting/\([^,]*\),.*#\1#p'); do
+        echo -e "[i] Removing legacy hp-rgb-lighting from DKMS..."
+        dkms remove -m "hp-rgb-lighting" -v "$LEGACY_VER" --all 2>/dev/null || true
+    done
 fi
 
 # Look for backup files

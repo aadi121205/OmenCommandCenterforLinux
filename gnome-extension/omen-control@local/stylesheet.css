@@ -1,0 +1,32 @@
+.omen-section-label {
+    font-weight: bold;
+    opacity: 0.7;
+}
+
+.omen-swatch-row {
+    spacing: 6px;
+    padding: 4px 0 8px 0;
+}
+
+.omen-swatch {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.omen-swatch:hover {
+    border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+.omen-color-entry {
+    margin: 0 8px 8px 0;
+}
+
+.omen-color-entry-error {
+    border: 1px solid #e01b24;
+}
+
+.omen-apply-button {
+    margin: 0 0 8px 0;
+}

@@ -1,23 +1,25 @@
 [Unit]
-Description=OMEN Command Center for Linux Daemon
+Description=HP Manager daemon (keyboard lighting and fan control)
 After=dbus.service
 Requires=dbus.service
 
 [Service]
-Type=simple
-ExecStart=/usr/bin/python3 /usr/libexec/hp-manager/hp_manager_service.py
+Type=dbus
+BusName=com.aadi.hpmanager
+ExecStart=/usr/libexec/hp-manager/hp-managerd
 Restart=on-failure
 RestartSec=5
 
-# Security hardening (relaxed for hardware access)
+# Only hardware attributes and the state file need to be writable.
+ProtectSystem=strict
+ReadWritePaths=/sys /etc/hp-manager
 ProtectHome=true
 PrivateTmp=true
 NoNewPrivileges=true
 LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_UNIX
 RestrictSUIDSGID=true
-
-# Required paths for HP hardware access
-ReadWritePaths=/sys /etc/hp-manager
 
 [Install]
 WantedBy=multi-user.target

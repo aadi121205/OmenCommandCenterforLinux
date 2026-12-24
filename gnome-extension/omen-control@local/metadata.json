@@ -1,0 +1,7 @@
+{
+  "uuid": "omen-control@local",
+  "name": "OMEN Control",
+  "description": "One Quick Settings tile for HP OMEN/Victus fan profiles and keyboard RGB, using the hp-manager daemon (com.aadi.hpmanager)",
+  "version": 1,
+  "shell-version": ["50"]
+}

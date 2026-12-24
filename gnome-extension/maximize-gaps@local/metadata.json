@@ -1,0 +1,6 @@
+{
+  "uuid": "maximize-gaps@local",
+  "name": "Maximize Gaps",
+  "description": "Gap around maximized windows, none in fullscreen",
+  "shell-version": ["50"]
+}

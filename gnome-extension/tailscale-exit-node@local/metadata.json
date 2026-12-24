@@ -1,0 +1,8 @@
+{
+    "id": "tailscale-exit-node@local",
+    "uuid": "tailscale-exit-node@local",
+    "name": "Tailscale Exit Node Toggle",
+    "description": "Toggle a Tailscale exit node on/off from the GNOME quick settings dropdown",
+    "version": 1,
+    "shell-version": ["45", "46", "47", "48", "49", "50"]
+}
