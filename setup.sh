@@ -13,6 +13,7 @@ SELF="$ROOT/$(basename "${BASH_SOURCE[0]}")"
 LIBEXEC=/usr/libexec/hp-manager
 SHARE=/usr/share/hp-manager
 UNIT=com.aadi.hpmanager.service
+ICON=/usr/share/icons/hicolor/scalable/apps/com.aadi.hpmanager.gui.svg
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -67,19 +68,20 @@ system_install() {
     systemctl stop "$UNIT" 2>/dev/null || true
 
     # Files of the earlier Python version.
-    rm -rf "$SHARE/gui" "$SHARE/images" "$LIBEXEC/__pycache__" "$LIBEXEC/hp_manager_service.py"
+    rm -rf "$SHARE" "$LIBEXEC/__pycache__" "$LIBEXEC/hp_manager_service.py"
     rm -f /usr/share/applications/com.aadi.hpmanager.desktop \
           /usr/share/polkit-1/actions/com.aadi.hpmanager.policy \
           /usr/bin/hp-manager-uninstall
 
     install -Dm755 "$ROOT/target/release/hp-managerd" "$LIBEXEC/hp-managerd"
     install -Dm755 "$ROOT/target/release/hp-manager" /usr/bin/hp-manager
-    install -Dm644 "$ROOT/images/omenlogo.png" "$SHARE/omenlogo.png"
+    install -Dm644 "$ROOT/images/com.aadi.hpmanager.gui.svg" "$ICON"
     install -Dm644 "$ROOT/data/com.aadi.hpmanager.gui.desktop" /usr/share/applications/com.aadi.hpmanager.gui.desktop
     install -Dm644 "$ROOT/data/com.aadi.hpmanager.conf" /etc/dbus-1/system.d/com.aadi.hpmanager.conf
     install -Dm644 "$ROOT/data/$UNIT" "/etc/systemd/system/$UNIT"
     install -d /etc/hp-manager
 
+    gtk-update-icon-cache -qtf /usr/share/icons/hicolor 2>/dev/null || true
     systemctl daemon-reload
     systemctl reload dbus
     systemctl enable "$UNIT"
@@ -90,7 +92,7 @@ system_uninstall() {
     [ "$(id -u)" -eq 0 ] || die "this step needs root"
     systemctl disable --now "$UNIT" 2>/dev/null || true
     rm -rf "$LIBEXEC" "$SHARE" /etc/hp-manager
-    rm -f /usr/bin/hp-manager "/etc/systemd/system/$UNIT" \
+    rm -f /usr/bin/hp-manager "/etc/systemd/system/$UNIT" "$ICON" \
           /etc/dbus-1/system.d/com.aadi.hpmanager.conf \
           /usr/share/applications/com.aadi.hpmanager.gui.desktop
     systemctl daemon-reload

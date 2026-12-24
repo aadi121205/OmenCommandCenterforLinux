@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 /// Above this the daemon forces max fans in `custom` mode…
 const GUARD_ON_C: f32 = 95.0;
@@ -14,9 +15,53 @@ const GUARD_OFF_C: f32 = 82.0;
 const RPM_STEP: u32 = 200;
 const DEFAULT_MAX_RPM: u32 = 6000;
 
+/// Temperature readings closer together than this are ignored, so that extra
+/// ticks (after a settings change) cannot count one spike twice.
+const SAMPLE_EVERY: Duration = Duration::from_millis(1500);
+/// How far the smoothed value moves towards a new reading.
+const RISE: f32 = 0.5;
+const FALL: f32 = 0.1;
+/// Hot readings in a row before the thermal guard acts.
+const GUARD_SAMPLES: u32 = 3;
+
 const PWM_MAX: u32 = 0;
 const PWM_MANUAL: u32 = 1;
 const PWM_AUTO: u32 = 2;
+
+/// CPU package readings jump by 15 °C or more within a second when one core
+/// boosts. This takes the median of the last three, which drops a lone spike,
+/// then follows it quickly upwards and slowly downwards.
+struct Smoother {
+    recent: [f32; 3],
+    value: f32,
+    hot: u32,
+    at: Instant,
+}
+
+impl Smoother {
+    fn new(raw: f32, now: Instant) -> Self {
+        Self {
+            recent: [raw; 3],
+            value: raw,
+            hot: u32::from(raw >= GUARD_ON_C),
+            at: now,
+        }
+    }
+
+    fn sample(&mut self, raw: f32, now: Instant) {
+        if now.duration_since(self.at) < SAMPLE_EVERY {
+            return;
+        }
+        self.at = now;
+        self.hot = if raw >= GUARD_ON_C { self.hot + 1 } else { 0 };
+        self.recent.rotate_left(1);
+        self.recent[2] = raw;
+        let mut sorted = self.recent;
+        sorted.sort_by(f32::total_cmp);
+        let step = if sorted[1] > self.value { RISE } else { FALL };
+        self.value += (sorted[1] - self.value) * step;
+    }
+}
 
 pub struct Fans {
     hwmon: PathBuf,
@@ -25,6 +70,7 @@ pub struct Fans {
     max: BTreeMap<u32, u32>,
     written: BTreeMap<u32, u32>,
     pub guard: bool,
+    smooth: Option<Smoother>,
 }
 
 fn read_u32(path: &Path) -> Option<u32> {
@@ -71,6 +117,7 @@ impl Fans {
             max,
             written: BTreeMap::new(),
             guard: false,
+            smooth: None,
         })
     }
 
@@ -126,7 +173,11 @@ impl Fans {
     /// Puts the hardware into the mode described by `state`.
     pub fn apply(&mut self, state: &State) -> io::Result<()> {
         self.written.clear();
-        self.guard = false;
+        // Keep the temperature history across changes within custom mode.
+        if state.fan_mode != "custom" {
+            self.guard = false;
+            self.smooth = None;
+        }
         match state.fan_mode.as_str() {
             "max" => self.set_pwm_enable(PWM_MAX),
             "custom" => {
@@ -145,18 +196,25 @@ impl Fans {
     /// Periodic work in `custom` mode: thermal guard, curve, and re-asserting
     /// our setting if the firmware dropped it (for example after suspend).
     pub fn tick(&mut self, state: &State) -> io::Result<()> {
+        self.tick_at(state, Instant::now())
+    }
+
+    fn tick_at(&mut self, state: &State, now: Instant) -> io::Result<()> {
         if state.fan_mode != "custom" {
             return Ok(());
         }
-        let temp = self.temperature();
-        if let Some(t) = temp {
-            if t >= GUARD_ON_C {
+        let raw = self.temperature();
+        let temp = raw.map(|raw| {
+            let smooth = self.smooth.get_or_insert_with(|| Smoother::new(raw, now));
+            smooth.sample(raw, now);
+            if smooth.hot >= GUARD_SAMPLES {
                 self.guard = true;
-            } else if t < GUARD_OFF_C && self.guard {
+            } else if smooth.value < GUARD_OFF_C && raw < GUARD_OFF_C && self.guard {
                 self.guard = false;
                 self.written.clear();
             }
-        }
+            smooth.value
+        });
         if self.guard {
             return self.set_pwm_enable(PWM_MAX);
         }
@@ -269,8 +327,25 @@ mod tests {
         assert_eq!(curve_pct(&curve, 99.0), 100.0);
     }
 
-    #[test]
-    fn curve_and_thermal_guard() {
+    /// A custom-mode setup that feeds one reading every two seconds.
+    struct Run {
+        fans: Fans,
+        state: State,
+        cpu: PathBuf,
+        now: Instant,
+    }
+
+    impl Run {
+        fn read(&mut self, celsius: u32, times: u32) {
+            for _ in 0..times {
+                self.now += Duration::from_secs(2);
+                fs::write(self.cpu.join("temp1_input"), (celsius * 1000).to_string()).unwrap();
+                self.fans.tick_at(&self.state, self.now).unwrap();
+            }
+        }
+    }
+
+    fn run() -> (TempDir, PathBuf, Run) {
         let (tmp, hp, cpu) = fake();
         let mut fans = Fans::discover(&tmp.0).unwrap();
         let state = State {
@@ -278,28 +353,74 @@ mod tests {
             ..State::default()
         };
         fans.apply(&state).unwrap();
-        assert_eq!(
-            (get(&hp, "pwm1_enable"), get(&hp, "fan2_target")),
-            ("1".into(), "2400".into())
-        );
+        let now = Instant::now();
+        (
+            tmp,
+            hp,
+            Run {
+                fans,
+                state,
+                cpu,
+                now,
+            },
+        )
+    }
 
-        fs::write(cpu.join("temp1_input"), "97000").unwrap();
-        fans.tick(&state).unwrap();
+    fn rpm(hp: &Path) -> u32 {
+        get(hp, "fan1_target").parse().unwrap()
+    }
+
+    #[test]
+    fn a_lone_spike_does_not_move_the_fans() {
+        let (_tmp, hp, mut run) = run();
+        assert_eq!((get(&hp, "pwm1_enable"), rpm(&hp)), ("1".into(), 2400));
+        run.read(60, 2);
+        run.read(97, 1);
+        assert_eq!((get(&hp, "pwm1_enable"), rpm(&hp)), ("1".into(), 2400));
+        run.read(60, 3);
+        assert_eq!(rpm(&hp), 2400);
+    }
+
+    #[test]
+    fn rises_quickly_and_falls_slowly() {
+        let (_tmp, hp, mut run) = run();
+        run.read(80, 4);
+        let hot = rpm(&hp);
+        assert!(
+            hot >= 4000,
+            "{hot} after 8 s at 80 °C (the curve says 4500)"
+        );
+        run.read(60, 3);
+        assert!(rpm(&hp) > 3500, "{} 6 s after cooling", rpm(&hp));
+        run.read(60, 40);
+        assert!(rpm(&hp) <= 2600, "{} long after cooling", rpm(&hp));
+    }
+
+    #[test]
+    fn thermal_guard_needs_sustained_heat() {
+        let (_tmp, hp, mut run) = run();
+        run.read(97, 1);
+        run.read(97, 1);
+        assert_eq!(get(&hp, "pwm1_enable"), "1", "two hot readings");
+        run.read(97, 1);
         assert_eq!(get(&hp, "pwm1_enable"), "0");
-
-        fs::write(cpu.join("temp1_input"), "90000").unwrap();
-        fans.tick(&state).unwrap();
-        assert_eq!(get(&hp, "pwm1_enable"), "0", "stays on until cooled down");
-
-        fs::write(cpu.join("temp1_input"), "70000").unwrap();
-        fans.tick(&state).unwrap();
-        assert_eq!(
-            (get(&hp, "pwm1_enable"), get(&hp, "fan1_target")),
-            ("1".into(), "3300".into())
-        );
-
-        fans.release().unwrap();
+        run.read(97, 3);
+        run.read(70, 2);
+        assert_eq!(get(&hp, "pwm1_enable"), "0", "stays on while cooling");
+        run.read(70, 30);
+        assert_eq!(get(&hp, "pwm1_enable"), "1");
+        run.fans.release().unwrap();
         assert_eq!(get(&hp, "pwm1_enable"), "2");
+    }
+
+    #[test]
+    fn extra_ticks_do_not_count_as_readings() {
+        let (_tmp, hp, mut run) = run();
+        run.read(97, 1);
+        for _ in 0..10 {
+            run.fans.tick_at(&run.state, run.now).unwrap();
+        }
+        assert_eq!(get(&hp, "pwm1_enable"), "1");
     }
 
     #[test]

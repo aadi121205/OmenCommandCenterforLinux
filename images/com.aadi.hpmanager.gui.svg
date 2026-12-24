@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="c2-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#241f31"/>
+      <stop offset="100%" stop-color="#14111c"/>
+    </linearGradient>
+    <linearGradient id="c2-body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4c4759"/>
+      <stop offset="100%" stop-color="#2e293b"/>
+    </linearGradient>
+    <radialGradient id="c2-well" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#15121f"/>
+      <stop offset="100%" stop-color="#262134"/>
+    </radialGradient>
+    <linearGradient id="c2-blade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f6f5f4"/>
+      <stop offset="100%" stop-color="#9a9996"/>
+    </linearGradient>
+    <linearGradient id="c2-hub" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#77767b"/>
+      <stop offset="100%" stop-color="#3d3846"/>
+    </linearGradient>
+    <linearGradient id="c2-arc-tl" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3584e4"/>
+      <stop offset="100%" stop-color="#62a0ea"/>
+    </linearGradient>
+    <linearGradient id="c2-arc-tr" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#57e389"/>
+      <stop offset="100%" stop-color="#26a269"/>
+    </linearGradient>
+    <linearGradient id="c2-arc-br" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f8dc5c"/>
+      <stop offset="100%" stop-color="#e5a50a"/>
+    </linearGradient>
+    <linearGradient id="c2-arc-bl" x1="1" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#dc8add"/>
+      <stop offset="100%" stop-color="#9141ac"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 3D lower rim -->
+  <circle cx="64" cy="68" r="52" fill="url(#c2-rim)"/>
+  <!-- Main circular housing -->
+  <circle cx="64" cy="62" r="52" fill="url(#c2-body)"/>
+  <circle cx="64" cy="62" r="50.5" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+
+  <!-- Recessed light ring groove -->
+  <circle cx="64" cy="62" r="41" fill="none" stroke="#181522" stroke-width="13"/>
+
+  <!-- 4-zone RGB light arcs -->
+  <g fill="none" stroke-width="8.5" stroke-linecap="round">
+    <path d="M 23.62 54.88 A 41 41 0 0 1 56.88 21.62" stroke="url(#c2-arc-tl)"/>
+    <path d="M 71.12 21.62 A 41 41 0 0 1 104.38 54.88" stroke="url(#c2-arc-tr)"/>
+    <path d="M 104.38 69.12 A 41 41 0 0 1 71.12 102.38" stroke="url(#c2-arc-br)"/>
+    <path d="M 56.88 102.38 A 41 41 0 0 1 23.62 69.12" stroke="url(#c2-arc-bl)"/>
+  </g>
+
+  <!-- Inner fan well and 5-blade turbine -->
+  <circle cx="64" cy="62" r="30" fill="url(#c2-well)"/>
+  <g transform="translate(64 62)" fill="url(#c2-blade)">
+    <path d="M 0 -8 C 7 -20, 19 -23, 25 -12 C 24 -2, 14 2, 7 -2 Z"/>
+    <path d="M 0 -8 C 7 -20, 19 -23, 25 -12 C 24 -2, 14 2, 7 -2 Z" transform="rotate(72)"/>
+    <path d="M 0 -8 C 7 -20, 19 -23, 25 -12 C 24 -2, 14 2, 7 -2 Z" transform="rotate(144)"/>
+    <path d="M 0 -8 C 7 -20, 19 -23, 25 -12 C 24 -2, 14 2, 7 -2 Z" transform="rotate(216)"/>
+    <path d="M 0 -8 C 7 -20, 19 -23, 25 -12 C 24 -2, 14 2, 7 -2 Z" transform="rotate(288)"/>
+  </g>
+  <circle cx="64" cy="62" r="10" fill="url(#c2-hub)"/>
+  <circle cx="64" cy="62" r="4.5" fill="#deddda"/>
+</svg>

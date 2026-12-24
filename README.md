@@ -1,5 +1,7 @@
 # HP Manager
 
+<img src="images/com.aadi.hpmanager.gui.svg" width="96" alt="">
+
 Keyboard lighting and fan control for HP OMEN and Victus laptops. A GTK 4 /
 libadwaita app and a small root daemon, both written in Rust, plus GNOME Shell
 extensions.
@@ -14,8 +16,10 @@ smaller implementation.
 - **Lighting:** static, breathing, cycle, wave, pulse, chase, comet, twinkle;
   per-zone colours, brightness, speed and direction.
 - **Fans:** automatic, maximum, fixed RPM, or a temperature curve. The curve
-  runs in the daemon, so the app does not need to be open. In fixed and curve
-  modes the fans are forced to maximum at 95 °C until the CPU is below 82 °C.
+  runs in the daemon, so the app does not need to be open. It ignores single
+  temperature spikes, speeds up quickly and slows down gradually. In fixed and
+  curve modes, three readings in a row at 95 °C or more force the fans to
+  maximum until the CPU is below 82 °C.
 
 ## Install
 
